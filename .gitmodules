@@ -10,3 +10,6 @@
 [submodule "tools/video-rotator"]
 	path = tools/video-rotator
 	url = https://github.com/lttkiet/video-rotator.git
+[submodule "tools/ir-remote"]
+	path = tools/ir-remote
+	url = https://github.com/lttkiet/ir_remote.git

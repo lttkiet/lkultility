@@ -5,6 +5,7 @@ This repository is a collection of small utilities. Each tool lives in its own f
 ## Available tools
 
 - [Download Manager](tools/download-manager/README.md) — queue, pause, resume, and retry direct HTTP and HTTPS downloads on Windows.
+- [IR Remote](tools/ir-remote/README.md) — standalone ESP8266 universal IR remote and AC controller with a self-hosted web UI and scheduler.
 - [Screen Utility](tools/screen-utility/README.md) — control display brightness, contrast, orientation, and Windows theme scheduling from the system tray.
 - [SSH App Proxy](tools/ssh-proxy/README.md) — route selected Windows apps through a VPS over SSH, with private and LAN destinations bypassed.
 - [Video Rotator](tools/video-rotator/README.md) — rotate HTML video players in the active browser tab.

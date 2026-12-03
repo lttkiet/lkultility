@@ -1,0 +1,12 @@
+[submodule "tools/screen-utility"]
+	path = tools/screen-utility
+	url = https://github.com/lttkiet/screenultility.git
+[submodule "tools/download-manager"]
+	path = tools/download-manager
+	url = https://github.com/lttkiet/download-manager.git
+[submodule "tools/ssh-proxy"]
+	path = tools/ssh-proxy
+	url = https://github.com/lttkiet/ssh-proxy.git
+[submodule "tools/video-rotator"]
+	path = tools/video-rotator
+	url = https://github.com/lttkiet/video-rotator.git

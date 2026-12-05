@@ -16,3 +16,6 @@
 [submodule "tools/android-webcam"]
 	path = tools/android-webcam
 	url = https://github.com/lttkiet/android-webcam.git
+[submodule "tools/filebrowser"]
+	path = tools/filebrowser
+	url = https://github.com/lttkiet/filebrowser.git

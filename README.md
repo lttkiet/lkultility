@@ -6,6 +6,7 @@ This repository is a collection of small utilities. Each tool lives in its own f
 
 - [Android Webcam](tools/android-webcam/README.md) — use an Android phone as a cross-platform virtual webcam over Wi-Fi or USB (ADB), with desktop preview, camera controls, snapshots, and MP4 recording.
 - [Download Manager](tools/download-manager/README.md) — queue, pause, resume, and retry direct HTTP and HTTPS downloads on Windows.
+- [File Browser](tools/filebrowser/README.md) — Rust desktop file browser with a keyboard-driven terminal interface for headless systems.
 - [IR Remote](tools/ir-remote/README.md) — standalone ESP8266 universal IR remote and AC controller with a self-hosted web UI and scheduler.
 - [Screen Utility](tools/screen-utility/README.md) — control display brightness, contrast, orientation, and Windows theme scheduling from the system tray.
 - [SSH App Proxy](tools/ssh-proxy/README.md) — route selected Windows apps through a VPS over SSH, with private and LAN destinations bypassed.

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Color Matcher — Phone Camera</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding: 12px;
+      gap: 10px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--card);
+      border-radius: 10px;
+    }
+    .title { font-weight: 600; font-size: 1rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #272b36;
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+
+    .video-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 240px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .mon-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 0.76rem;
+    }
+    .mon-chip {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .mon-chip.ok { border-left: 3px solid var(--ok); }
+    .mon-chip.ref { border-left: 3px solid #22d3ee; }
+    .mon-chip.miss { border-left: 3px solid var(--warn); opacity: 0.75; }
+    .overlay-status {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(15, 17, 21, 0.8);
+      backdrop-filter: blur(6px);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card);
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #fff; grid-column: span 2; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Color Matcher</div>
+    <div id="wsBadge" class="badge">Disconnected</div>
+  </header>
+
+  <div class="video-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="pcStatus" class="overlay-status">
+      Point your rear camera so <strong>all monitors</strong> are clearly visible in the same frame, then tap <strong>Start Streaming</strong>.
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn" class="primary">Start Streaming</button>
+    <button id="lockBtn" disabled>Lock AE / AWB</button>
+    <button id="stopBtn" disabled>Stop</button>
+  </div>
+  <div id="capInfo" class="info">Camera not started</div>
+
+  <script>
+    const video = document.getElementById('video');
+    const overlay = document.getElementById('overlay');
+    const octx = overlay.getContext('2d');
+    const wsBadge = document.getElementById('wsBadge');
+    const pcStatus = document.getElementById('pcStatus');
+    const capInfo = document.getElementById('capInfo');
+    const startBtn = document.getElementById('startBtn');
+    const lockBtn = document.getElementById('lockBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    let stream = null;
+    let ws = null;
+    let timer = null;
+    let sending = false;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function setBadge(text, cls) {
+      wsBadge.textContent = text;
+      wsBadge.className = 'badge ' + (cls || '');
+    }
+
+    async function lockCameraConstraints() {
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities) return;
+      const caps = track.getCapabilities();
+      const adv = {};
+      const locked = [];
+
+      if (caps.exposureMode && caps.exposureMode.includes('manual')) {
+        adv.exposureMode = 'manual';
+        locked.push('AE');
+      }
+      if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes('manual')) {
+        adv.whiteBalanceMode = 'manual';
+        locked.push('AWB');
+      }
+      // Keep autofocus continuous so markers stay sharp (manual focus resets focus distance on many phones)
+      if (caps.focusMode && caps.focusMode.includes('continuous')) {
+        adv.focusMode = 'continuous';
+      }
+
+      if (Object.keys(adv).length > 0) {
+        try {
+          await track.applyConstraints({ advanced: [adv] });
+          capInfo.textContent = 'Locked: ' + locked.join(', ');
+        } catch (e) {
+          capInfo.textContent = 'Partial lock (browser restricted): ' + e.message;
+        }
+      } else {
+        capInfo.textContent = 'Manual AE/AWB lock not exposed by this browser — keep both monitors evenly framed.';
+      }
+    }
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        setBadge('Connected', 'ok');
+      };
+      ws.onclose = () => {
+        setBadge('Disconnected', 'warn');
+      };
+      ws.onerror = () => {
+        setBadge('WS Error', 'warn');
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          let html = `<strong>${msg.phase}</strong> — Detected: <strong>${msg.detected_count}/${msg.total_count || '?'}</strong><br>${msg.message}`;
+          if (msg.monitors && msg.monitors.length > 0) {
+            html += '<div class="mon-chips">';
+            for (const m of msg.monitors) {
+              const cls = !m.detected ? 'miss' : (m.is_ref ? 'ref' : 'ok');
+              const tag = m.is_ref ? 'REF' : `#${m.id}`;
+              const rgbStr = m.rgb ? `RGB(${m.rgb[0]},${m.rgb[1]},${m.rgb[2]})` : 'Not detected';
+              const ddcStr = m.ddc_rgb ? ` | Gain(${m.ddc_rgb[0]},${m.ddc_rgb[1]},${m.ddc_rgb[2]}) Con:${m.ddc_con ?? '?'}` : '';
+              html += `<div class="mon-chip ${cls}"><span>[${tag}] ${m.name}</span><span>${rgbStr}${ddcStr}</span></div>`;
+            }
+            html += '</div>';
+          }
+          pcStatus.innerHTML = html;
+          drawOverlay(msg);
+        } catch (_) {}
+      };
+
+    function drawOverlay(msg) {
+      const w = overlay.clientWidth;
+      const h = overlay.clientHeight;
+      if (w === 0 || h === 0 || video.videoWidth === 0) return;
+      overlay.width = w;
+      overlay.height = h;
+      octx.clearRect(0, 0, w, h);
+
+      // Compute object-fit: contain letterbox rect
+      const vidAspect = video.videoWidth / video.videoHeight;
+      const boxAspect = w / h;
+      let rw = w, rh = h, ox = 0, oy = 0;
+      if (vidAspect > boxAspect) {
+        rh = w / vidAspect;
+        oy = (h - rh) / 2;
+      } else {
+        rw = h * vidAspect;
+        ox = (w - rw) / 2;
+      }
+
+      // Draw yellow marker boxes
+      octx.strokeStyle = '#facc15';
+      octx.lineWidth = 1.5;
+      for (const b of (msg.marker_boxes || [])) {
+        octx.strokeRect(ox + b[0] * rw, oy + b[1] * rh, (b[2] - b[0]) * rw, (b[3] - b[1]) * rh);
+      }
+
+      // Draw monitor sample boxes + RGB labels
+      octx.font = 'bold 12px sans-serif';
+      for (const m of (msg.monitors || [])) {
+        if (!m.sample_box) continue;
+        const b = m.sample_box;
+        const x = ox + b[0] * rw;
+        const y = oy + b[1] * rh;
+        const bw = (b[2] - b[0]) * rw;
+        const bh = (b[3] - b[1]) * rh;
+        octx.strokeStyle = m.is_ref ? '#22d3ee' : '#4ade80';
+        octx.lineWidth = 2.5;
+        octx.strokeRect(x, y, bw, bh);
+        if (m.rgb) {
+          const label = `Mon #${m.id} (${m.rgb[0]},${m.rgb[1]},${m.rgb[2]})`;
+          octx.fillStyle = 'rgba(0,0,0,0.65)';
+          octx.fillRect(x, Math.max(0, y - 18), octx.measureText(label).width + 8, 16);
+          octx.fillStyle = octx.strokeStyle;
+          octx.fillText(label, x + 4, Math.max(12, y - 6));
+        }
+      }
+    }
+    }
+
+    startBtn.onclick = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        startBtn.disabled = true;
+        lockBtn.disabled = false;
+        stopBtn.disabled = false;
+
+        // Keep continuous autofocus; let user tap Lock AE/AWB once framed & sharp
+        capInfo.textContent = 'Streaming (tap "Lock AE / AWB" once both monitors are framed & sharp)';
+
+        connectWs();
+
+        timer = setInterval(() => {
+          if (!ws || ws.readyState !== WebSocket.OPEN || sending || video.videoWidth === 0) return;
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0);
+          sending = true;
+          canvas.toBlob(async (blob) => {
+            try {
+              if (blob && ws && ws.readyState === WebSocket.OPEN) {
+                const buf = await blob.arrayBuffer();
+                ws.send(buf);
+              }
+            } finally {
+              sending = false;
+            }
+          }, 'image/jpeg', 0.85);
+        }, 160); // ~6 FPS
+      } catch (e) {
+        alert('Camera error: ' + e.message + '\n\nMake sure you accepted the HTTPS certificate and allowed camera access.');
+      }
+    };
+
+    lockBtn.onclick = lockCameraConstraints;
+
+    stopBtn.onclick = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (ws) ws.close();
+      ws = null;
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      video.srcObject = null;
+      startBtn.disabled = false;
+      lockBtn.disabled = true;
+      stopBtn.disabled = true;
+      capInfo.textContent = 'Stopped';
+      setBadge('Disconnected', '');
+    };
+  </script>
+</body>
+</html>

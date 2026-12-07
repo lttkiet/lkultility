@@ -1,0 +1,43 @@
+[package]
+name = "color-matcher"
+version = "0.1.0"
+edition = "2021"
+description = "Cross-platform multi-monitor color matching tool using a phone camera stream"
+
+[dependencies]
+# GUI & multi-window test pattern rendering
+eframe = "0.31"
+egui = "0.31"
+
+# Display enumeration
+display-info = "0.5"
+
+# Cross-platform DDC/CI monitor control
+ddc-hi = "0.4"
+
+# Image processing & fiducial marker detection (pure Rust)
+image = "0.25"
+imageproc = "0.25"
+
+# QR code generation for phone connection URL
+qrcode = "0.14"
+
+# Async runtime, HTTPS + WebSocket server for phone web app
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["ws"] }
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+rcgen = "0.13"
+local-ip-address = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures-util = "0.3"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_ColorSystem",
+] }

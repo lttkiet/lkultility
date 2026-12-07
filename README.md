@@ -5,6 +5,7 @@ This repository is a collection of small utilities. Each tool lives in its own f
 ## Available tools
 
 - [Android Webcam](tools/android-webcam/README.md) — use an Android phone as a cross-platform virtual webcam over Wi-Fi or USB (ADB), with desktop preview, camera controls, snapshots, and MP4 recording.
+- [Color Matcher](tools/color-matcher/README.md) — cross-platform multi-monitor color matching tool using a phone camera stream, DDC/CI, and ICC/VCGT profiles.
 - [Download Manager](tools/download-manager/README.md) — queue, pause, resume, and retry direct HTTP and HTTPS downloads on Windows.
 - [File Browser](tools/filebrowser/README.md) — Rust desktop file browser with a keyboard-driven terminal interface for headless systems.
 - [IR Remote](tools/ir-remote/README.md) — standalone ESP8266 universal IR remote and AC controller with a self-hosted web UI and scheduler.

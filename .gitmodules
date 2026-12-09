@@ -19,3 +19,6 @@
 [submodule "tools/filebrowser"]
 	path = tools/filebrowser
 	url = https://github.com/lttkiet/filebrowser.git
+[submodule "tools/cpct"]
+	path = tools/cpct
+	url = https://github.com/lttkiet/cpct.git

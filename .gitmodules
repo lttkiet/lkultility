@@ -22,3 +22,6 @@
 [submodule "tools/cpct"]
 	path = tools/cpct
 	url = https://github.com/lttkiet/cpct.git
+[submodule "tools/clipmanager"]
+	path = tools/clipmanager
+	url = https://github.com/lttkiet/clipmanager.git

@@ -5,6 +5,7 @@ This repository is a collection of small utilities. Each tool lives in its own f
 ## Available tools
 
 - [Android Webcam](tools/android-webcam/README.md) — use an Android phone as a cross-platform virtual webcam over Wi-Fi or USB (ADB), with desktop preview, camera controls, snapshots, and MP4 recording.
+- [ClipManager](tools/clipmanager/README.md) — cross-platform Qt 6 clipboard manager for Windows and Linux with searchable text, image, and file history, pinned favorites, and a system-tray interface.
 - [Color Matcher](tools/color-matcher/README.md) — cross-platform multi-monitor color matching tool using a phone camera stream, DDC/CI, and ICC/VCGT profiles.
 - [cpct](tools/cpct/README.md) — cross-platform C++17 archive compression library and CLI for creating, extracting, listing, and verifying archives.
 - [Download Manager](tools/download-manager/README.md) — queue, pause, resume, and retry direct HTTP and HTTPS downloads on Windows.

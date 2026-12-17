@@ -15,7 +15,7 @@
 	url = https://github.com/lttkiet/ir_remote.git
 [submodule "tools/android-webcam"]
 	path = tools/android-webcam
-	url = https://github.com/lttkiet/android-webcam.git
+	url = https://github.com/lttkiet/LKam.git
 [submodule "tools/filebrowser"]
 	path = tools/filebrowser
 	url = https://github.com/lttkiet/filebrowser.git
